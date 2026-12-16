@@ -1,0 +1,595 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna operator atau pengelola armada.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID autentikasi pengguna.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan pengguna.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "department": {
+          "type": "string",
+          "description": "Divisi atau unit operasional.",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Data kendaraan operasional dalam armada.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pemilik/pengelola data kendaraan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plateNumber": {
+          "type": "string",
+          "description": "Nomor polisi / plat atau kode unit kendaraan.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "brandModel": {
+          "type": "string",
+          "description": "Nama unit, merek, dan model mobil.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "year": {
+          "type": "number",
+          "description": "Tahun pembuatan kendaraan."
+        },
+        "color": {
+          "type": "string",
+          "description": "Warna kendaraan.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["MPV", "SUV", "Sedan", "Pickup", "Van", "Minibus", "Truck"],
+          "description": "Kategori tipe mobil."
+        },
+        "assignedDriver": {
+          "type": "string",
+          "description": "Nama pengemudi tetap kendaraan.",
+          "maxLength": 80
+        },
+        "currentOdometer": {
+          "type": "number",
+          "description": "Angka odometer terakhir dalam kilometer."
+        },
+        "operationalStatus": {
+          "type": "string",
+          "enum": ["ready", "attention", "maintenance"],
+          "description": "Status kesiapan operasional kendaraan."
+        },
+        "lastInspectionDate": {
+          "type": "string",
+          "description": "Tanggal inspeksi terakhir (YYYY-MM-DD).",
+          "maxLength": 30
+        },
+        "lastInspectorName": {
+          "type": "string",
+          "description": "Nama pemeriksa pada inspeksi terakhir.",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembuatan data kendaraan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan terakhir."
+        }
+      },
+      "required": [
+        "ownerId",
+        "plateNumber",
+        "brandModel",
+        "year",
+        "color",
+        "vehicleType",
+        "currentOdometer",
+        "operationalStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Catatan pengecekan harian mobil dan driver (Mulai dan Close).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pembuat catatan harian.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "ID dokumen kendaraan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "logDate": {
+          "type": "string",
+          "description": "Tanggal pengecekan harian (YYYY-MM-DD).",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "unitName": {
+          "type": "string",
+          "description": "Nama unit kendaraan.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "driverName": {
+          "type": "string",
+          "description": "Nama pengemudi.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "startWarmup": {
+          "type": "boolean",
+          "description": "Mulai start panasin mesin."
+        },
+        "airRadiator": {
+          "type": "string",
+          "enum": ["baik", "kurang", "masalah"],
+          "description": "Status air radiator."
+        },
+        "airAki": {
+          "type": "string",
+          "enum": ["baik", "kurang", "masalah"],
+          "description": "Status air aki."
+        },
+        "tekananBan": {
+          "type": "string",
+          "enum": ["baik", "kurang", "masalah"],
+          "description": "Status tekanan ban."
+        },
+        "minyakRem": {
+          "type": "string",
+          "enum": ["baik", "kurang", "masalah"],
+          "description": "Status minyak rem."
+        },
+        "bbm": {
+          "type": "string",
+          "enum": ["Penuh", "3/4", "1/2", "1/4", "Habis"],
+          "description": "Level bahan bakar."
+        },
+        "closeCleanParked": {
+          "type": "boolean",
+          "description": "Close cek kebersihan dan parkir di tempatnya."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan singkat harian.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembaruan dokumen."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "logDate",
+        "unitName",
+        "driverName",
+        "startWarmup",
+        "airRadiator",
+        "airAki",
+        "tekananBan",
+        "minyakRem",
+        "bbm",
+        "closeCleanParked",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FuelLog": {
+      "title": "FuelLog",
+      "description": "Catatan pengisian BBM kendaraan operasional (Keterangan, Rp, Liter).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pembuat laporan isi BBM.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "ID dokumen kendaraan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plateNumber": {
+          "type": "string",
+          "description": "Nomor polisi atau kode unit kendaraan.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "unitName": {
+          "type": "string",
+          "description": "Nama unit mobil.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "driverName": {
+          "type": "string",
+          "description": "Nama pengemudi.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fillDate": {
+          "type": "string",
+          "description": "Tanggal pengisian BBM (YYYY-MM-DD).",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "keterangan": {
+          "type": "string",
+          "description": "Keterangan pengisian BBM (SPBU, jenis BBM, rute).",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "amountRp": {
+          "type": "number",
+          "description": "Nominal biaya pengisian BBM dalam Rupiah."
+        },
+        "liters": {
+          "type": "number",
+          "description": "Volume pengisian BBM dalam liter."
+        },
+        "odometer": {
+          "type": "number",
+          "description": "Odometer kendaraan saat pengisian BBM."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Path URL foto bukti pengisian BBM yang diunggah ke server.",
+          "maxLength": 300
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Koordinat garis lintang (Latitude) titik lokasi pengisian BBM."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Koordinat garis bujur (Longitude) titik lokasi pengisian BBM."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembuatan laporan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan laporan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "plateNumber",
+        "unitName",
+        "driverName",
+        "fillDate",
+        "keterangan",
+        "amountRp",
+        "liters",
+        "odometer",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InspectionReport": {
+      "title": "InspectionReport",
+      "description": "Laporan hasil pengecekan mobil harian terperinci (24 titik).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pembuat laporan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "ID dokumen kendaraan pada koleksi vehicles.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plateNumber": {
+          "type": "string",
+          "description": "Plat nomor kendaraan saat inspeksi.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "vehicleName": {
+          "type": "string",
+          "description": "Nama/model kendaraan saat inspeksi.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "inspectionDate": {
+          "type": "string",
+          "description": "Tanggal inspeksi (YYYY-MM-DD).",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Pagi", "Siang", "Malam"],
+          "description": "Shift operasional pengecekan."
+        },
+        "inspectorName": {
+          "type": "string",
+          "description": "Nama pengemudi atau petugas pemeriksa.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "odometer": {
+          "type": "number",
+          "description": "Angka odometer saat pengecekan (km)."
+        },
+        "fuelLevel": {
+          "type": "string",
+          "enum": ["Penuh", "3/4", "1/2", "1/4", "Cadangan"],
+          "description": "Indikator level bahan bakar."
+        },
+        "overallStatus": {
+          "type": "string",
+          "enum": ["layak", "catatan", "tidak_layak"],
+          "description": "Kesimpulan kelayakan jalan."
+        },
+        "followUpStatus": {
+          "type": "string",
+          "enum": ["open", "resolved", "not_needed"],
+          "description": "Status tindak lanjut temuan."
+        },
+        "followUpNote": {
+          "type": "string",
+          "description": "Catatan tindak lanjut atau perbaikan.",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan pemeriksa.",
+          "maxLength": 1000
+        },
+        "issueCount": {
+          "type": "number",
+          "description": "Jumlah item bermasalah (Perlu Cek atau Rusak)."
+        },
+        "passedCount": {
+          "type": "number",
+          "description": "Jumlah item kondisi Baik."
+        },
+        "totalItems": {
+          "type": "number",
+          "description": "Total item checklist yang diperiksa."
+        },
+        "checklist": {
+          "type": "array",
+          "description": "Daftar item pengecekan beserta status dan catatan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembuatan laporan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan laporan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "plateNumber",
+        "vehicleName",
+        "inspectionDate",
+        "shift",
+        "inspectorName",
+        "odometer",
+        "fuelLevel",
+        "overallStatus",
+        "followUpStatus",
+        "followUpNote",
+        "notes",
+        "issueCount",
+        "passedCount",
+        "totalItems",
+        "checklist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WashLog": {
+      "title": "WashLog",
+      "description": "Laporan pencucian mobil operasional beserta bukti foto kebersihan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pembuat laporan cuci mobil.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "ID dokumen kendaraan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plateNumber": {
+          "type": "string",
+          "description": "Nomor polisi atau kode unit kendaraan.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "unitName": {
+          "type": "string",
+          "description": "Nama unit mobil.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "driverName": {
+          "type": "string",
+          "description": "Nama pengemudi / penanggung jawab.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "washDate": {
+          "type": "string",
+          "description": "Tanggal cuci mobil (YYYY-MM-DD).",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "washType": {
+          "type": "string",
+          "enum": ["Cuci Body & Bak", "Cuci Lengkap + Kolong", "Cuci Kabin & Interior", "Bilas Cepat"],
+          "description": "Jenis layanan cuci mobil."
+        },
+        "locationName": {
+          "type": "string",
+          "description": "Lokasi atau tempat pencucian mobil.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "costRp": {
+          "type": "number",
+          "description": "Biaya cuci mobil dalam Rupiah."
+        },
+        "cleanlinessStatus": {
+          "type": "string",
+          "enum": ["bersih_maksimal", "cukup_bersih", "perlu_ulang"],
+          "description": "Hasil kebersihan setelah dicuci."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan hasil cuci mobil.",
+          "maxLength": 300
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Path URL foto bukti cuci mobil.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembuatan laporan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server pembaruan laporan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "plateNumber",
+        "unitName",
+        "driverName",
+        "washDate",
+        "washType",
+        "locationName",
+        "costRp",
+        "cleanlinessStatus",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Profil pengguna yang terautentikasi."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": {
+        "$ref": "#/entities/Vehicle"
+      },
+      "description": "Daftar armada mobil yang dimiliki/dikelola pengguna."
+    },
+    "/daily_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/DailyLog"
+      },
+      "description": "Catatan pengecekan harian mobil dan driver."
+    },
+    "/fuel_logs/{fuelLogId}": {
+      "schema": {
+        "$ref": "#/entities/FuelLog"
+      },
+      "description": "Laporan pengisian BBM (Keterangan, Rp, Liter)."
+    },
+    "/wash_logs/{washLogId}": {
+      "schema": {
+        "$ref": "#/entities/WashLog"
+      },
+      "description": "Laporan pencucian mobil operasional beserta bukti foto."
+    },
+    "/inspections/{inspectionId}": {
+      "schema": {
+        "$ref": "#/entities/InspectionReport"
+      },
+      "description": "Rekaman laporan pengecekan mobil harian terperinci."
+    }
+  }
+}

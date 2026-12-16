@@ -1,0 +1,380 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'ade.kurniavesgio@gmail.com'
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'department', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+          'ownerId', 'plateNumber', 'brandModel', 'year', 'color',
+          'vehicleType', 'currentOdometer', 'operationalStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'plateNumber', 'brandModel', 'year', 'color',
+          'vehicleType', 'assignedDriver', 'currentOdometer', 'operationalStatus',
+          'lastInspectionDate', 'lastInspectorName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.plateNumber is string && data.plateNumber.size() >= 2 && data.plateNumber.size() <= 20 &&
+        data.brandModel is string && data.brandModel.size() >= 2 && data.brandModel.size() <= 80 &&
+        data.year is int && data.year >= 1980 && data.year <= 2035 &&
+        data.color is string && data.color.size() >= 1 && data.color.size() <= 30 &&
+        data.vehicleType in ['MPV', 'SUV', 'Sedan', 'Pickup', 'Van', 'Minibus', 'Truck'] &&
+        (!('assignedDriver' in data) || (data.assignedDriver is string && data.assignedDriver.size() <= 80)) &&
+        (data.currentOdometer is int || data.currentOdometer is float) && data.currentOdometer >= 0 && data.currentOdometer <= 5000000 &&
+        data.operationalStatus in ['ready', 'attention', 'maintenance'] &&
+        (!('lastInspectionDate' in data) || (data.lastInspectionDate is string && data.lastInspectionDate.size() <= 30)) &&
+        (!('lastInspectorName' in data) || (data.lastInspectorName is string && data.lastInspectorName.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'logDate', 'unitName', 'driverName',
+          'startWarmup', 'airRadiator', 'airAki', 'tekananBan', 'minyakRem',
+          'bbm', 'closeCleanParked', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'logDate', 'unitName', 'driverName',
+          'startWarmup', 'airRadiator', 'airAki', 'tekananBan', 'minyakRem',
+          'bbm', 'closeCleanParked', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.vehicleId) &&
+        data.logDate is string && data.logDate.size() >= 8 && data.logDate.size() <= 20 &&
+        data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 80 &&
+        data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 80 &&
+        data.startWarmup is bool &&
+        data.airRadiator in ['baik', 'kurang', 'masalah'] &&
+        data.airAki in ['baik', 'kurang', 'masalah'] &&
+        data.tekananBan in ['baik', 'kurang', 'masalah'] &&
+        data.minyakRem in ['baik', 'kurang', 'masalah'] &&
+        data.bbm in ['Penuh', '3/4', '1/2', '1/4', 'Habis'] &&
+        data.closeCleanParked is bool &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFuelLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'plateNumber', 'unitName', 'driverName',
+          'fillDate', 'keterangan', 'amountRp', 'liters', 'odometer',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'plateNumber', 'unitName', 'driverName',
+          'fillDate', 'keterangan', 'amountRp', 'liters', 'odometer',
+          'photoUrl', 'latitude', 'longitude', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.vehicleId) &&
+        data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 20 &&
+        data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 80 &&
+        data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 80 &&
+        data.fillDate is string && data.fillDate.size() >= 8 && data.fillDate.size() <= 20 &&
+        data.keterangan is string && data.keterangan.size() >= 1 && data.keterangan.size() <= 300 &&
+        (data.amountRp is int || data.amountRp is float) && data.amountRp >= 0 && data.amountRp <= 100000000 &&
+        (data.liters is int || data.liters is float) && data.liters > 0 && data.liters <= 5000 &&
+        (data.odometer is int || data.odometer is float) && data.odometer >= 0 && data.odometer <= 5000000 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300 && (data.photoUrl == '' || data.photoUrl.matches('^/api/fuel-proofs/[a-zA-Z0-9_\\-]+\\.(jpg|png|webp)$')))) &&
+        (!('latitude' in data) || data.latitude == null || ((data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || data.longitude == null || ((data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWashLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'plateNumber', 'unitName', 'driverName',
+          'washDate', 'washType', 'locationName', 'costRp', 'cleanlinessStatus',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'plateNumber', 'unitName', 'driverName',
+          'washDate', 'washType', 'locationName', 'costRp', 'cleanlinessStatus',
+          'notes', 'photoUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.vehicleId) &&
+        data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 20 &&
+        data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 80 &&
+        data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 80 &&
+        data.washDate is string && data.washDate.size() >= 8 && data.washDate.size() <= 20 &&
+        data.washType in ['Cuci Body & Bak', 'Cuci Lengkap + Kolong', 'Cuci Kabin & Interior', 'Bilas Cepat'] &&
+        data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 200 &&
+        (data.costRp is int || data.costRp is float) && data.costRp >= 0 && data.costRp <= 50000000 &&
+        data.cleanlinessStatus in ['bersih_maksimal', 'cukup_bersih', 'perlu_ulang'] &&
+        data.notes is string && data.notes.size() <= 300 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300 && (data.photoUrl == '' || data.photoUrl.matches('^/api/wash-proofs/[a-zA-Z0-9_\\-]+\\.(jpg|png|webp)$')))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChecklistItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'category', 'label', 'status']) &&
+        item.keys().hasOnly(['id', 'category', 'label', 'status', 'note']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 60 &&
+        item.category is string && item.category.size() >= 1 && item.category.size() <= 60 &&
+        item.label is string && item.label.size() >= 1 && item.label.size() <= 120 &&
+        item.status in ['baik', 'perlu_cek', 'rusak'] &&
+        (!('note' in item) || (item.note is string && item.note.size() <= 300));
+    }
+
+    function isValidInspection(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'plateNumber', 'vehicleName', 'inspectionDate',
+          'shift', 'inspectorName', 'odometer', 'fuelLevel', 'overallStatus',
+          'followUpStatus', 'followUpNote', 'notes', 'issueCount', 'passedCount',
+          'totalItems', 'checklist', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'plateNumber', 'vehicleName', 'inspectionDate',
+          'shift', 'inspectorName', 'odometer', 'fuelLevel', 'overallStatus',
+          'followUpStatus', 'followUpNote', 'notes', 'issueCount', 'passedCount',
+          'totalItems', 'checklist', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.vehicleId) &&
+        data.plateNumber is string && data.plateNumber.size() >= 2 && data.plateNumber.size() <= 20 &&
+        data.vehicleName is string && data.vehicleName.size() >= 2 && data.vehicleName.size() <= 80 &&
+        data.inspectionDate is string && data.inspectionDate.size() >= 8 && data.inspectionDate.size() <= 20 &&
+        data.shift in ['Pagi', 'Siang', 'Malam'] &&
+        data.inspectorName is string && data.inspectorName.size() >= 2 && data.inspectorName.size() <= 80 &&
+        (data.odometer is int || data.odometer is float) && data.odometer >= 0 && data.odometer <= 5000000 &&
+        data.fuelLevel in ['Penuh', '3/4', '1/2', '1/4', 'Cadangan'] &&
+        data.overallStatus in ['layak', 'catatan', 'tidak_layak'] &&
+        data.followUpStatus in ['open', 'resolved', 'not_needed'] &&
+        data.followUpNote is string && data.followUpNote.size() <= 500 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.issueCount is int && data.issueCount >= 0 && data.issueCount <= 30 &&
+        data.passedCount is int && data.passedCount >= 0 && data.passedCount <= 30 &&
+        data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 30 &&
+        data.checklist is list && data.checklist.size() >= 1 && data.checklist.size() <= 30 &&
+        isValidChecklistItem(data.checklist[0]) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isSignedIn() && isValidId(vehicleId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'plateNumber', 'brandModel', 'year', 'color', 'vehicleType',
+            'assignedDriver', 'currentOdometer', 'operationalStatus', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentOdometer', 'operationalStatus', 'lastInspectionDate',
+            'lastInspectorName', 'updatedAt'
+          ])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(vehicleId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /daily_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(logId) &&
+        isValidDailyLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)) &&
+        getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)).data.ownerId == incoming().ownerId;
+      allow update: if isVerified() &&
+        isValidId(logId) &&
+        isValidDailyLog(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().logDate == existing().logDate &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'unitName', 'driverName', 'startWarmup', 'airRadiator', 'airAki',
+            'tekananBan', 'minyakRem', 'bbm', 'closeCleanParked', 'notes', 'updatedAt'
+          ]) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /inspections/{inspectionId} {
+      allow get: if isSignedIn() && isValidId(inspectionId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(inspectionId) &&
+        isValidInspection(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)) &&
+        getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)).data.ownerId == incoming().ownerId;
+      allow update: if isVerified() &&
+        isValidId(inspectionId) &&
+        isValidInspection(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().followUpStatus != 'resolved' &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['followUpStatus', 'followUpNote', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(inspectionId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /fuel_logs/{fuelLogId} {
+      allow get: if isSignedIn() && isValidId(fuelLogId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(fuelLogId) &&
+        isValidFuelLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)) &&
+        getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)).data.ownerId == incoming().ownerId;
+      allow update: if isVerified() &&
+        isValidId(fuelLogId) &&
+        isValidFuelLog(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'plateNumber', 'unitName', 'driverName', 'fillDate',
+            'keterangan', 'amountRp', 'liters', 'odometer',
+            'photoUrl', 'latitude', 'longitude', 'updatedAt'
+          ]) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(fuelLogId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /wash_logs/{washLogId} {
+      allow get: if isSignedIn() && isValidId(washLogId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(washLogId) &&
+        isValidWashLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)) &&
+        getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)).data.ownerId == incoming().ownerId;
+      allow update: if isVerified() &&
+        isValidId(washLogId) &&
+        isValidWashLog(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'plateNumber', 'unitName', 'driverName', 'washDate',
+            'washType', 'locationName', 'costRp', 'cleanlinessStatus',
+            'notes', 'photoUrl', 'updatedAt'
+          ]) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(washLogId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, write: if false;
+    }
+  }
+}

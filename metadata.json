@@ -1,0 +1,6 @@
+{
+  "name": "CekArmada",
+  "description": "Aplikasi laporan pengecekan mobil harian untuk mencatat kelayakan jalan, daftar periksa komponen, dan riwayat inspeksi armada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
